@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sensibilisation & Consentement</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --primary: #6C63FF;
+            --accent: #FF6584;
+            --bg: #f4f7f6;
+            --text: #333;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            overflow: hidden; /* Empêche le scroll global */
+            height: 100vh;
+            width: 100vw;
+        }
+
+        /* --- NAVIGATION / LAYOUT --- */
+        .container {
+            position: relative;
+            height: 100%;
+            width: 100%;
+        }
+
+        /* Chaque section prend tout l'écran (La "Bulle") */
+        section {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: none; /* Caché par défaut */
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+            background: white;
+            transition: opacity 0.5s ease-in-out;
+            opacity: 0;
+        }
+
+        section.active {
+            display: flex;
+            opacity: 1;
+            z-index: 10;
+        }
+
+        /* Boutons de navigation entre les bulles */
+        .nav-buttons {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            z-index: 100;
+        }
+        
+        button.nav-btn {
+            padding: 10px 20px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-left: 10px;
+        }
+        
+        button.nav-btn:hover { background: #5a52d5; }
+
+        h1 { font-size: 2.5rem; margin-bottom: 20px; color: var(--primary); text-align: center;}
+        h2 { font-size: 1.5rem; margin-bottom: 15px; color: #555; }
+
+        /* --- SECTION 1 : LES 3 OUI --- */
+        .consent-container {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .card {
+            background: #fff;
+            border: 2px solid var(--primary);
+            border-radius: 15px;
+            padding: 20px;
+            width: 300px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .card h3 { color: var(--accent); margin-bottom: 10px; font-size: 1.5rem;}
+
+        /* --- SECTION 2 : STATS & 3928 --- */
+        .big-number {
+            font-size: 6rem;
+            font-weight: bold;
+            color: var(--accent);
+            animation: pulse 2s infinite;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            max-width: 800px;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        .stat-item strong { display: block; font-size: 1.2rem; color: var(--primary); }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* --- SECTION 3 : NUAGE DE MOTS --- */
+        #word-input-container { margin-bottom: 20px; }
+        #word-input {
+            padding: 10px;
+            font-size: 1.2rem;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            width: 300px;
+        }
+        #cloud-container {
+            width: 80%;
+            height: 60%;
+            border: 1px dashed #ccc;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            background: #fafafa;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            align-content: center;
+            padding: 20px;
+        }
+        .cloud-word {
+            margin: 10px;
+            transition: all 0.3s;
+            cursor: default;
+        }
+        /* Animation d'apparition */
+        @keyframes popIn { from { transform: scale(0); } to { transform: scale(1); } }
+
+        /* --- SECTION 4 : BAROMETRE --- */
+        .barometer-layout {
+            display: grid;
+            grid-template-columns: 1fr 300px; /* Contenu principal | Graphique */
+            grid-template-rows: auto 1fr;
+            width: 90%;
+            height: 90%;
+            gap: 20px;
+        }
+
+        .barometer-header {
+            grid-column: 1 / -1;
+            text-align: center;
+        }
+        
+        #current-situation-display {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--text);
+            margin: 20px 0;
+            min-height: 3rem;
+        }
+
+        .controls {
+            background: #eee;
+            padding: 20px;
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            align-items: center;
+        }
+
+        /* Le curseur horizontal */
+        input[type=range] {
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        .table-container {
+            overflow-y: auto;
+            max-height: 200px;
+            width: 100%;
+            border: 1px solid #ddd;
+        }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 8px; text-align: left; border-bottom: 1px solid #ddd; }
+        th { background: var(--primary); color: white; }
+
+        .chart-container {
+            grid-column: 2; /* Graphique en bas à droite (ou gauche selon layout) */
+            grid-row: 2;
+            background: white;
+            border: 1px solid #eee;
+            border-radius: 10px;
+            padding: 10px;
+            display: flex;
+            align-items: flex-end;
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <section id="section1" class="active">
+        <h1>Le Consentement : Les 3 "Oui"</h1>
+        <p style="margin-bottom: 30px;">Pour qu'il y ait consentement, il doit respecter ces 3 piliers :</p>
+        
+        <div class="consent-container">
+            <div class="card">
+                <h3>Informé</h3>
+                <p>La personne sait exactement à quoi elle s'engage. Pas de mensonge, pas de dissimulation sur la nature de l'acte ou l'utilisation d'une protection.</p>
+            </div>
+            <div class="card">
+                <h3>Libre & Révocable</h3>
+                <p>Aucune pression, chantage ou menace. On a le droit de dire Oui, puis de changer d'avis à tout moment, même pendant l'acte.</p>
+            </div>
+            <div class="card">
+                <h3>Authentique</h3>
+                <p>Le Oui doit être enthousiaste et sincère. Il ne compte pas si la personne dort, est sous l'emprise d'alcool/drogue ou est tétanisée.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="section2">
+        <h1>État des lieux & Ressources</h1>
+        
+        <div>
+            <h2>En cas de discrimination ou violence</h2>
+            <p>Le numéro du Défenseur des droits :</p>
+            <div class="big-number">39 28</div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-item">
+                <strong>+10% (2023 vs 2022)</strong>
+                Victimes de violences conjugales enregistrées.
+            </div>
+            <div class="stat-item">
+                <strong>271 000</strong>
+                Nombre de victimes enregistrées par les services de sécurité (SSMSI, 2023).
+            </div>
+            <div class="stat-item">
+                <strong>85%</strong>
+                Part des victimes qui sont des femmes dans les affaires de violences sexuelles.
+            </div>
+            <div class="stat-item">
+                <strong>Note d'analyse</strong>
+                Ces chiffres ne reflètent que les faits signalés. La réalité (chiffre noir) est estimée bien supérieure selon les enquêtes de victimisation.
+            </div>
+        </div>
+        <p style="margin-top:10px; font-size:0.8rem; color:#666;">Source: Ministère de l'Intérieur (SSMSI) - Rapport 2024</p>
+    </section>
+
+    <section id="section3">
+        <h1>C'est quoi la violence ?</h1>
+        <p>Ajoutez un mot qui définit la violence pour vous. Il s'ajoutera au nuage.</p>
+        
+        <div id="word-input-container">
+            <input type="text" id="word-input" placeholder="Ex: Coups, Insultes, Silence..." onkeypress="handleWordKey(event)">
+            <button class="nav-btn" onclick="addWord()">Ajouter</button>
+        </div>
+
+        <div id="cloud-container">
+            <span class="cloud-word" style="font-size: 2rem; color: #ccc;">(Le nuage est vide)</span>
+        </div>
+    </section>
+
+    <section id="section4">
+        <div class="barometer-layout">
+            <div class="barometer-header">
+                <h1>Le Baromètre de la Violence</h1>
+                <p>Ajoutez une situation et évaluez son niveau de violence.</p>
+                
+                <div style="margin-top: 15px;">
+                    <input type="text" id="situation-input" placeholder="Nouvelle situation (ex: Jalousie excessive)" style="padding: 10px; width: 300px;">
+                    <button class="nav-btn" onclick="addSituation()">Ajouter au Baromètre</button>
+                </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; justify-content:space-between;">
+                <div class="controls">
+                    <h3>Situation à évaluer :</h3>
+                    <div id="current-situation-display">En attente...</div>
+                    
+                    <label>Niveau de violence (0 = Ok, 100 = Inacceptable)</label>
+                    <input type="range" id="violence-slider" min="0" max="100" value="50" oninput="updateSliderColor(this)">
+                    
+                    <button class="nav-btn" style="background-color: var(--accent);" onclick="voteSituation()">Enregistrer le vote</button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Situation</th>
+                                <th>Niveau (Moyenne)</th>
+                                <th>Votes</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recap-table-body">
+                            </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="myChart"></canvas>
+            </div>
+        </div>
+    </section>
+
+    <div class="nav-buttons">
+        <button class="nav-btn" onclick="changeSlide(-1)">&#8592; Précédent</button>
+        <button class="nav-btn" onclick="changeSlide(1)">Suivant &#8594;</button>
+    </div>
+
+</div>
+
+<script>
+    // --- GESTION DE LA NAVIGATION (SLIDES) ---
+    let currentSlide = 1;
+    const totalSlides = 4;
+
+    function changeSlide(direction) {
+        // Masquer l'actuel
+        document.getElementById(`section${currentSlide}`).classList.remove('active');
+        
+        // Calculer le suivant
+        currentSlide += direction;
+        if (currentSlide > totalSlides) currentSlide = 1;
+        if (currentSlide < 1) currentSlide = totalSlides;
+
+        // Afficher le nouveau
+        document.getElementById(`section${currentSlide}`).classList.add('active');
+    }
+
+    // --- SECTION 3 : NUAGE DE MOTS ---
+    const cloudContainer = document.getElementById('cloud-container');
+    const colors = ['#6C63FF', '#FF6584', '#333', '#2ecc71', '#f1c40f'];
+
+    function handleWordKey(e) {
+        if (e.key === 'Enter') addWord();
+    }
+
+    function addWord() {
+        const input = document.getElementById('word-input');
+        const text = input.value.trim();
+        
+        if (text) {
+            // Supprimer le message "vide" si c'est le premier mot
+            if (cloudContainer.children[0].innerText === '(Le nuage est vide)') {
+                cloudContainer.innerHTML = '';
+            }
+
+            const span = document.createElement('span');
+            span.innerText = text;
+            span.className = 'cloud-word';
+            
+            // Randomisation du style
+            const size = Math.floor(Math.random() * 3) + 1.5; // Entre 1.5rem et 4.5rem
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            
+            span.style.fontSize = `${size}rem`;
+            span.style.color = color;
+            span.style.fontWeight = size > 2.5 ? 'bold' : 'normal';
+            span.style.animation = 'popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275)';
+
+            cloudContainer.appendChild(span);
+            input.value = ''; // Reset input
+        }
+    }
+
+    // --- SECTION 4 : BAROMETRE & GRAPHIQUE ---
+    let currentSituationName = "";
+    
+    // Initialisation du Graphique (Chart.js)
+    const ctx = document.getElementById('myChart').getContext('2d');
+    let dynamicChart = new Chart(ctx, {
+        type: 'bar', // Type barres
+        data: {
+            labels: [], // Les noms des situations
+            datasets: [{
+                label: 'Niveau de violence perçu',
+                data: [], // Les données
+                backgroundColor: 'rgba(255, 101, 132, 0.6)',
+                borderColor: 'rgba(255, 101, 132, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: { beginAtZero: true, max: 100 }
+            }
+        }
+    });
+
+    function addSituation() {
+        const input = document.getElementById('situation-input');
+        if (input.value.trim() !== "") {
+            currentSituationName = input.value.trim();
+            document.getElementById('current-situation-display').innerText = currentSituationName;
+            document.getElementById('current-situation-display').style.color = "#333";
+            input.value = ""; // Clear input
+        }
+    }
+
+    function updateSliderColor(slider) {
+        // Change la couleur du slider du vert vers le rouge selon la valeur
+        const val = slider.value;
+        const r = Math.min(255, (val * 2.55));
+        const g = Math.min(255, (255 - val * 2.55));
+        slider.style.accentColor = `rgb(${r}, ${g}, 0)`;
+    }
+
+    function voteSituation() {
+        if (!currentSituationName) {
+            alert("Veuillez d'abord ajouter une situation !");
+            return;
+        }
+
+        const value = document.getElementById('violence-slider').value;
+        
+        // 1. Ajouter au tableau
+        const tbody = document.getElementById('recap-table-body');
+        const row = document.createElement('tr');
+        row.innerHTML = `<td>${currentSituationName}</td><td>${value}/100</td><td>1</td>`;
+        tbody.insertBefore(row, tbody.firstChild); // Ajoute en haut
+
+        // 2. Mettre à jour le graphique
+        addDataToChart(currentSituationName, value);
+
+        // Reset pour la prochaine
+        document.getElementById('current-situation-display').innerText = "Situation enregistrée ! Ajoutez-en une autre.";
+        document.getElementById('current-situation-display').style.color = "var(--primary)";
+        currentSituationName = "";
+    }
+
+    function addDataToChart(label, data) {
+        dynamicChart.data.labels.push(label);
+        dynamicChart.data.datasets[0].data.push(data);
+        dynamicChart.update();
+    }
+</script>
+
+</body>
+</html>
